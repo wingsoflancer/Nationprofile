@@ -1,0 +1,80 @@
+// Tables for slow-changing data. Fast-changing data (weather, exchange rates)
+// lives in an in-memory cache instead; see src/lib/memoryCache.js.
+//
+// SQLite has no list or JSON column types, so list-like fields are stored as
+// JSON text and parsed in src/repositories.
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model Country {
+  code         String   @id // ISO 3166-1 alpha-3, e.g. JPN
+  code2        String?  @map("code2") // ISO 3166-1 alpha-2, e.g. JP
+  name         String
+  officialName String   @map("official_name")
+  nativeName   String?  @map("native_name")
+  altSpellings String   @default("[]") @map("alt_spellings") // JSON string[]
+  flagEmoji    String?  @map("flag_emoji")
+  flagUrl      String?  @map("flag_url")
+  region       String // continent, e.g. Asia
+  subregion    String?
+  capital      String?
+  capitalLat   Float?   @map("capital_lat")
+  capitalLng   Float?   @map("capital_lng")
+  population   Int?
+  areaKm2      Float?   @map("area_km2")
+  languages    String   @default("[]") // JSON [{ code, name, nativeName }]
+  currencies   String   @default("[]") // JSON [{ code, name, symbol }]
+  borders      String   @default("[]") // JSON string[] of alpha-3 codes
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  wikipedia       WikipediaSummary?
+  worldBankValues WorldBankValue[]
+
+  @@index([region])
+  @@index([subregion])
+  @@map("countries")
+}
+
+model WikipediaSummary {
+  countryCode  String   @id @map("country_code")
+  country      Country  @relation(fields: [countryCode], references: [code], onDelete: Cascade)
+  title        String
+  extract      String
+  thumbnailUrl String?  @map("thumbnail_url")
+  pageUrl      String?  @map("page_url")
+  fetchedAt    DateTime @default(now()) @map("fetched_at")
+
+  @@map("wikipedia_summaries")
+}
+
+model WorldBankValue {
+  countryCode String   @map("country_code")
+  country     Country  @relation(fields: [countryCode], references: [code], onDelete: Cascade)
+  indicator   String // e.g. NY.GDP.MKTP.CD
+  year        Int
+  value       Float? // empty years are kept so we know they were checked
+  fetchedAt   DateTime @default(now()) @map("fetched_at")
+
+  @@id([countryCode, indicator, year])
+  @@map("world_bank_values")
+}
+
+model SyncRun {
+  id          Int       @id @default(autoincrement())
+  source      String // restcountries | worldbank | wikipedia
+  startedAt   DateTime  @default(now()) @map("started_at")
+  finishedAt  DateTime? @map("finished_at")
+  status      String // running | success | failed
+  rowsUpdated Int       @default(0) @map("rows_updated")
+  error       String?
+
+  @@index([source, status])
+  @@map("sync_runs")
+}

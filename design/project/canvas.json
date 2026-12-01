@@ -1,0 +1,20 @@
+{
+  "v": 3,
+  "createdOnFiles": {"v": 1, "at": "2026-11-21T19:00:00Z"},
+  "title": "Nationprofile UI Design",
+  "launch": {"view": "canvas"},
+  "pages": [],
+  "boards": {
+    "Main.dc.html": {"x": 0, "y": 0, "w": 1280, "h": 1240, "title": "Search page", "expand": "fill", "is_interactive": true},
+    "Country.dc.html": {"x": 1360, "y": 0, "w": 1280, "h": 1420, "title": "Country profile (desktop)", "expand": "fill", "is_interactive": true},
+    "Mobile.dc.html": {"x": 2720, "y": 0, "w": 390, "h": 1960, "title": "Country profile (mobile)"},
+    "States.dc.html": {"x": 0, "y": 1360, "w": 1280, "h": 560, "title": "Loading, error and empty states"},
+    "Continent.dc.html": {"x": 1360, "y": 1540, "w": 1280, "h": 1300, "title": "Browse by continent", "expand": "fill", "is_interactive": true}
+  },
+  "order": ["Main.dc.html", "Country.dc.html", "Mobile.dc.html", "States.dc.html", "Continent.dc.html"],
+  "notes": {
+    "title": {"x": 0, "y": -300, "text": "Nationprofile — UI design", "kind": "title1", "maxW": 3110},
+    "values": {"x": 3190, "y": 0, "w": 320, "text": "Figures shown for Japan are example values for layout only. The real app fills them from REST Countries, World Bank, Wikipedia, Open-Meteo and ExchangeRate-API.\n\nPress Play on the search page: click Japan to open the profile, or a continent tile to browse countries. On the continent page the subregion chips filter the list.", "fill": "orange"}
+  },
+  "designSystems": []
+}

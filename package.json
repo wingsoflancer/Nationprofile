@@ -1,0 +1,24 @@
+{
+  "name": "nationprofile",
+  "private": true,
+  "description": "Search a country and see a profile built from several public data sources.",
+  "workspaces": [
+    "server",
+    "client"
+  ],
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "concurrently -n server,client -c blue,magenta \"npm run dev -w server\" \"npm run dev -w client\"",
+    "build": "npm run build -w client",
+    "start": "npm start -w server",
+    "test": "npm test -w server && npm test -w client",
+    "db:migrate": "npm run db:migrate -w server",
+    "db:sync": "npm run db:sync -w server",
+    "db:studio": "npm run db:studio -w server"
+  },
+  "devDependencies": {
+    "concurrently": "^10.0.7"
+  }
+}

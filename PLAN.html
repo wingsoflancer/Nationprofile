@@ -1,0 +1,504 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nationprofile Plan</title>
+<style>
+  :root {
+    --bg: #f7f7f5; --surface: #ffffff; --text: #1d1d1b; --muted: #5f5f5a;
+    --border: #e2e1dc; --accent: #2f6f5e; --accent-soft: #e4efeb; --code-bg: #f0efea;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #161615; --surface: #1f1f1d; --text: #ecebe6; --muted: #a3a29b;
+      --border: #34332f; --accent: #7cc3ad; --accent-soft: #23332e; --code-bg: #2a2a27;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #161615; --surface: #1f1f1d; --text: #ecebe6; --muted: #a3a29b;
+    --border: #34332f; --accent: #7cc3ad; --accent-soft: #23332e; --code-bg: #2a2a27;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  main { max-width: 860px; margin: 0 auto; padding: 48px 16px 80px; }
+  h1 { font-size: 2.1rem; margin: 0 0 4px; letter-spacing: -0.02em; }
+  .sub { color: var(--muted); margin: 0 0 32px; }
+  h2 { font-size: 1.35rem; margin: 48px 0 12px; padding-bottom: 6px; border-bottom: 1px solid var(--border); }
+  h3 { font-size: 1.05rem; margin: 24px 0 8px; }
+  p, li { max-width: 72ch; }
+  a { color: var(--accent); }
+  code { background: var(--code-bg); padding: 1px 5px; border-radius: 4px; font-size: 0.9em; }
+  pre {
+    background: var(--code-bg); padding: 14px 16px; border-radius: 8px;
+    overflow-x: auto; font-size: 0.85rem; line-height: 1.5;
+  }
+  pre code { background: none; padding: 0; }
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.92rem; background: var(--surface); }
+  th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { font-weight: 600; color: var(--muted); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; }
+  .callout {
+    background: var(--accent-soft); border-left: 3px solid var(--accent);
+    padding: 12px 16px; border-radius: 6px; margin: 16px 0;
+  }
+  .diagram {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 8px;
+    padding: 16px; font-family: ui-monospace, Consolas, monospace; font-size: 0.82rem;
+    white-space: pre; overflow-x: auto; line-height: 1.45;
+  }
+  .phase { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 4px 18px 10px; margin: 14px 0; }
+  .phase h3 { margin-top: 14px; }
+  .tag { display: inline-block; font-size: 0.75rem; padding: 1px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); margin-left: 6px; vertical-align: middle; }
+</style>
+</head>
+<body>
+<main>
+
+<h1>Nationprofile</h1>
+<p class="sub">Project plan · Search a country, get a combined profile from several public data sources · Node.js + React · Drafted 21 Nov 2026</p>
+
+<h2>1. Goal</h2>
+<p>A web app where a user types a country name (e.g. "Japan"), picks it from suggestions, and sees one profile page that combines data from several independent sources: basic facts, economic indicators, a written summary, current weather in the capital, and currency exchange rates. Each section shows which source it came from.</p>
+
+<h3>Scope for version 1</h3>
+<ul>
+  <li>Search with autocomplete across all countries</li>
+  <li>Browse by continent: pick a continent, see its countries, filter by region (subregion) and sort</li>
+  <li>A profile page with 5 sections, each backed by a different source</li>
+  <li>If one source fails, the rest of the page still loads</li>
+  <li>Server-side caching so repeated searches are fast and polite to the APIs</li>
+</ul>
+<p><strong>Out of scope for v1:</strong> user accounts, saving favourites, comparing two countries, maps. These are listed under Future ideas.</p>
+
+<h2>2. Data sources</h2>
+<p>All of these are free. Only REST Countries needs a key: v1–v4 of its API were retired in 2026, and v5 requires a free key (1,000 requests a month on the free plan; a full sync uses about 3). It goes in <code>REST_COUNTRIES_API_KEY</code> in <code>server/.env</code>. The other four need no key.</p>
+<div class="table-wrap">
+<table>
+  <thead><tr><th>Source</th><th>Gives us</th><th>Endpoint</th><th>Used for</th></tr></thead>
+  <tbody>
+    <tr><td><strong>REST Countries</strong></td><td>Name, flag, capital, region, population, area, languages, currencies, borders, capital coordinates, ISO codes</td><td><code>api.restcountries.com/countries/v5?limit=100&amp;offset=…&amp;response_fields=…</code><br>Header <code>Authorization: Bearer &lt;key&gt;</code></td><td>Search list + "Overview" section. Also supplies the codes the other sources need.</td></tr>
+    <tr><td><strong>World Bank</strong></td><td>GDP, GDP per capita, life expectancy, unemployment, population trend</td><td><code>api.worldbank.org/v2/country/{iso3}/indicator/{id}?format=json&amp;mrnev=1</code></td><td>"Economy &amp; Society" section</td></tr>
+    <tr><td><strong>Wikipedia</strong></td><td>Short written summary + thumbnail + link to full article</td><td><code>en.wikipedia.org/api/rest_v1/page/summary/{title}</code></td><td>"About" section</td></tr>
+    <tr><td><strong>Open-Meteo</strong></td><td>Current temperature, wind, weather code at the capital</td><td><code>api.open-meteo.com/v1/forecast?latitude=…&amp;longitude=…&amp;current=…</code></td><td>"Weather in the capital" section</td></tr>
+    <tr><td><strong>ExchangeRate-API (open access)</strong></td><td>Exchange rates against USD</td><td><code>open.er-api.com/v6/latest/USD</code></td><td>"Currency" section (1 USD = X local)</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h3>Useful World Bank indicator IDs</h3>
+<ul>
+  <li><code>NY.GDP.MKTP.CD</code> GDP (current US$)</li>
+  <li><code>NY.GDP.PCAP.CD</code> GDP per capita (current US$)</li>
+  <li><code>SP.DYN.LE00.IN</code> Life expectancy at birth</li>
+  <li><code>SL.UEM.TOTL.ZS</code> Unemployment (% of labour force)</li>
+  <li><code>SP.POP.TOTL</code> Population (for a trend line, use a date range instead of <code>mrnev=1</code>)</li>
+</ul>
+
+<div class="callout">
+  <strong>Key idea:</strong> REST Countries is the "anchor" source. Once we know a country's ISO codes (<code>codes.alpha_2</code>/<code>codes.alpha_3</code>), capital coordinates, currency code and common name, we can call every other source with exact identifiers instead of guessing from the search text.
+</div>
+
+<h2>3. Architecture</h2>
+<p>The React app never calls the outside APIs directly. It only talks to our own Node server, which fetches from all the sources at once, cleans up the data into one consistent shape, caches it, and sends it back.</p>
+
+<div class="diagram">  Browser (React + Vite)
+        │   GET /api/countries            (search list)
+        │   GET /api/countries/JPN        (full profile)
+        ▼
+  Node server (Express)
+        │
+        ├── SQLite database (one file, via Prisma) ── slow-changing data
+        │      countries, Wikipedia summaries, World Bank indicators, sync history
+        ├── changing cache (in memory, short lifetime)
+        │      weather, exchange rates
+        │
+        └── aggregator ── runs in parallel with Promise.allSettled
+               ├── restCountries.js  ──► restcountries.com
+               ├── worldBank.js      ──► api.worldbank.org
+               ├── wikipedia.js      ──► en.wikipedia.org
+               ├── weather.js        ──► api.open-meteo.com
+               └── currency.js       ──► open.er-api.com</div>
+
+<h3>Why a backend instead of calling APIs from React?</h3>
+<ul>
+  <li>One request from the browser instead of five or more</li>
+  <li>Caching shared across all users</li>
+  <li>Each source's messy response gets normalised in one place</li>
+  <li>Room to add sources that need secret API keys later without exposing them</li>
+  <li>Avoids CORS problems with sources that don't allow browser calls</li>
+</ul>
+
+<h2>4. Tech stack</h2>
+<div class="table-wrap">
+<table>
+  <thead><tr><th>Layer</th><th>Choice</th><th>Notes</th></tr></thead>
+  <tbody>
+    <tr><td>Frontend</td><td>React + Vite</td><td>Vite dev server proxies <code>/api</code> to the Node server</td></tr>
+    <tr><td>Routing</td><td>React Router</td><td><code>/</code> search, <code>/continent/:region</code> browse, <code>/country/:code</code> profile</td></tr>
+    <tr><td>Data fetching</td><td>TanStack Query (or plain <code>fetch</code> + hooks)</td><td>Handles loading/error states and client caching</td></tr>
+    <tr><td>Styling</td><td>Plain CSS modules or Tailwind</td><td>Pick one; keep it simple</td></tr>
+    <tr><td>Backend</td><td>Node 24 + Express</td><td>Node's built-in <code>fetch</code>, no axios needed</td></tr>
+    <tr><td>Database</td><td>SQLite + Prisma</td><td>A single file (<code>server/data/nationprofile.db</code>), no database server to install or run. Stores countries, Wikipedia summaries and World Bank data</td></tr>
+    <tr><td>Cache</td><td>In-memory <code>Map</code> with expiry</td><td>Only for fast-changing data (weather, exchange rates)</td></tr>
+    <tr><td>Config</td><td><code>dotenv</code></td><td>Port, cache TTLs, future API keys</td></tr>
+    <tr><td>Testing</td><td>Vitest (both sides) + Supertest (API routes)</td><td>Mock outside APIs in tests</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h2>5. Folder structure</h2>
+<pre><code>Nationprofile/
+├── package.json              # root scripts: run client + server together
+├── server/
+│   ├── package.json
+│   ├── .env.example          # REST_COUNTRIES_API_KEY, DATABASE_FILE, PORT, …
+│   ├── prisma/
+│   │   ├── schema.prisma     # tables (see "Database design")
+│   │   └── migrations/       # generated by prisma migrate
+│   ├── data/
+│   │   ├── nationprofile.db  # the SQLite database (git-ignored)
+│   │   ├── wikiTitles.json   # hand-written title overrides (GEO, COD, …)
+│   │   └── weatherCodes.json # WMO code → label/icon
+│   ├── scripts/
+│   │   └── syncData.js       # npm run db:sync — fills/refreshes the database
+│   └── src/
+│       ├── index.js          # Express app, starts the server
+│       ├── routes/
+│       │   └── countries.js  # /api/countries routes
+│       ├── repositories/
+│       │   ├── countries.js  # read/write the countries table
+│       │   ├── wikipedia.js  # read/write the wikipedia_summaries table
+│       │   └── worldBank.js  # read/write the world_bank_values table
+│       ├── services/
+│       │   ├── aggregator.js # calls all sources, merges results
+│       │   ├── restCountries.js
+│       │   ├── worldBank.js
+│       │   ├── wikipedia.js
+│       │   ├── weather.js
+│       │   └── currency.js
+│       ├── lib/
+│       │   ├── db.js            # single shared Prisma client
+│       │   ├── memoryCache.js   # get/set with TTL for changing data
+│       │   └── http.js       # fetch wrapper: timeout, User-Agent, JSON
+│       └── tests/
+└── client/
+    ├── package.json
+    ├── vite.config.js        # proxy /api → localhost:5000
+    └── src/
+        ├── main.jsx
+        ├── App.jsx
+        ├── api/
+        │   └── client.js     # getCountries(), getProfile(code)
+        ├── pages/
+        │   ├── SearchPage.jsx
+        │   ├── ContinentPage.jsx
+        │   └── CountryPage.jsx
+        └── components/
+            ├── SearchBar.jsx
+            ├── OverviewCard.jsx
+            ├── EconomyCard.jsx
+            ├── AboutCard.jsx
+            ├── WeatherCard.jsx
+            ├── CurrencyCard.jsx
+            ├── SourceBadge.jsx
+            └── SectionError.jsx</code></pre>
+
+<h2>6. API design (our server)</h2>
+
+<h3><code>GET /api/countries</code></h3>
+<p>Returns a light list of every country for the search box. Read from the <code>countries</code> table and kept in memory until the next sync.</p>
+<pre><code>[
+  { "code": "JPN", "name": "Japan", "officialName": "Japan", "flag": "🇯🇵", "region": "Asia" },
+  ...
+]</code></pre>
+
+<h3><code>GET /api/continents</code></h3>
+<p>The continents with their country counts and subregions, for the continent tiles and the region filter. Worked out from the <code>countries</code> table.</p>
+<pre><code>[
+  { "name": "Asia", "slug": "asia", "count": 50,
+    "subregions": [ { "name": "Eastern Asia", "count": 8 }, ... ] },
+  ...
+]</code></pre>
+
+<h3><code>GET /api/countries?region=Asia&amp;subregion=Eastern%20Asia&amp;sort=population</code></h3>
+<p>The same light list as above, filtered by continent and optionally by subregion. <code>sort</code> is <code>name</code> (default), <code>population</code> or <code>area</code>. Each item also carries <code>capital</code>, <code>subregion</code>, <code>population</code> and <code>area</code> for the country cards. With no filters it returns every country, as before.</p>
+
+<h3><code>GET /api/countries/:code</code></h3>
+<p>Returns the full combined profile. <code>:code</code> is the 3-letter ISO code (<code>cca3</code>). Every section has the same wrapper so the frontend can handle success and failure the same way.</p>
+<pre><code>{
+  "code": "JPN",
+  "name": "Japan",
+  "sections": {
+    "overview": {
+      "status": "ok",
+      "source": { "name": "REST Countries", "url": "https://restcountries.com" },
+      "fetchedAt": "2026-11-21T18:00:00Z",
+      "data": { "capital": "Tokyo", "region": "Asia", "population": 123000000, ... }
+    },
+    "economy":  { "status": "ok",    "source": {...}, "data": { "gdp": {...}, "gdpPerCapita": {...} } },
+    "about":    { "status": "ok",    "source": {...}, "data": { "summary": "...", "thumbnail": "...", "url": "..." } },
+    "weather":  { "status": "error", "source": {...}, "error": "Source timed out" },
+    "currency": { "status": "ok",    "source": {...}, "data": { "code": "JPY", "perUSD": 150.2 } }
+  }
+}</code></pre>
+<p>Each indicator value carries its year, e.g. <code>{ "value": 4.2e12, "year": 2025 }</code>, because World Bank data is often 1–2 years behind.</p>
+
+<h2>7. How the aggregator works</h2>
+<ol>
+  <li>Look up the country by code in the <code>countries</code> table. If the code is unknown, return <code>404</code>: nothing else can work without it.</li>
+  <li>From that row, take: the country code, common name, capital coordinates, and the first currency code.</li>
+  <li>Read the slow-changing sections (overview, Wikipedia summary, World Bank indicators) from the database.</li>
+  <li>Start the outside fetches (weather, currency, plus Wikipedia or World Bank if either is missing for this country, saving those to the database) at the same time with <code>Promise.allSettled</code>, each with its own timeout (about 5 seconds).</li>
+  <li>Turn each result into a section with <code>status: "ok"</code> or <code>status: "error"</code>.</li>
+  <li>Weather and exchange rates go through the in-memory cache with their own lifetimes (see below). Return the combined object.</li>
+</ol>
+
+<h3>Caching strategy</h3>
+<p>Data is split into two groups depending on how often it changes.</p>
+
+<h4>Slow-changing data: stored in the database</h4>
+<p>Facts that barely change (country names, flags, capitals, area, languages, borders, coordinates, currency codes), Wikipedia summaries and World Bank indicators (updated only a few times a year) are stored in SQLite. The tables are described in the next section.</p>
+<ul>
+  <li><strong>Filling it:</strong> <code>npm run db:sync</code> runs <code>scripts/syncData.js</code>, which syncs three sources in order:
+    <ol>
+      <li><strong>REST Countries:</strong> all countries in one call, upserted (inserted, or updated if the row already exists).</li>
+      <li><strong>World Bank:</strong> one call per indicator for <em>all</em> countries at once (<code>/v2/country/all/indicator/{id}?format=json&amp;date=2000:2025&amp;per_page=20000</code>), so the five indicators need only five calls. Rows for codes not in <code>countries</code> are skipped, because the World Bank also returns regional groups such as "World" and "Euro area".</li>
+      <li><strong>Wikipedia:</strong> one summary per country, a few at a time, pausing briefly between batches to avoid overloading Wikipedia's API.</li>
+    </ol>
+    Each run is recorded in <code>sync_runs</code>.</li>
+  <li><strong>On a request:</strong> searches, overviews, summaries and economy figures read from the database only, so they make no outside calls and keep working if those sources are down.</li>
+  <li><strong>Empty database</strong> (e.g. first run): the server runs the sync on startup, then carries on.</li>
+  <li><strong>Missing single entry:</strong> if one country's Wikipedia summary or World Bank data isn't in the database, the server fetches it when someone asks and saves it.</li>
+  <li><strong>History included:</strong> storing every year from 2000 (not just the latest value) means the Economy card can show the latest figure with its year, and trend charts can be added later without changing the sync.</li>
+  <li><strong>Refreshing:</strong> run <code>db:sync</code> by hand, or have the server start one in the background when the last successful sync is older than 30 days. Each source's upserts run in a transaction, so a failed refresh leaves the existing data untouched.</li>
+  <li><strong>SQLite settings:</strong> turn on WAL mode (<code>PRAGMA journal_mode = WAL</code>) so the app can keep reading while a sync is writing. Run only one server instance, because a SQLite file can't be shared between servers.</li>
+  <li><strong>Search list in memory:</strong> the country list is only ~250 rows, so the server also keeps a copy in memory after the first read and clears it after each sync.</li>
+</ul>
+<p>The hand-written files (<code>wikiTitles.json</code>, <code>weatherCodes.json</code>) stay as files in the repo. We write them ourselves, so they belong with the code and are reviewed in git like code.</p>
+
+<h4>Fast-changing data: in memory with a lifetime</h4>
+<p>Weather and exchange rates change too often to be worth storing, so they live in a memory cache that expires. The table below summarises where every kind of data lives.</p>
+<div class="table-wrap">
+<table>
+  <thead><tr><th>Data</th><th>Where</th><th>Keep for</th><th>Reason</th></tr></thead>
+  <tbody>
+    <tr><td>Country list, overview</td><td>Database</td><td>Until next sync (~30 days)</td><td>Almost never changes</td></tr>
+    <tr><td>Wikipedia summary</td><td>Database</td><td>Until next sync (~30 days)</td><td>Rarely changes in ways that matter</td></tr>
+    <tr><td>World Bank indicators</td><td>Database</td><td>Until next sync (~30 days)</td><td>Updated only a few times a year</td></tr>
+    <tr><td>Exchange rates</td><td>Memory</td><td>1 hour</td><td>Source updates daily; one call covers every country</td></tr>
+    <tr><td>Weather</td><td>Memory</td><td>15 minutes</td><td>Changes often</td></tr>
+  </tbody>
+</table>
+</div>
+<p>The API response's <code>fetchedAt</code> field shows when each section's data was actually fetched, so cached data is never passed off as live.</p>
+
+<h3>Database design</h3>
+<p>Four tables. SQLite has no list or JSON column types, so lists such as languages, currencies, borders and alternative spellings are stored as JSON text and turned back into objects in the repository code. That's fine because we only ever read them as a whole with the country. Search matches against the name columns and the alternative spellings, which the server holds in memory anyway.</p>
+
+<h4><code>countries</code></h4>
+<div class="table-wrap">
+<table>
+  <thead><tr><th>Column</th><th>Type</th><th>Notes</th></tr></thead>
+  <tbody>
+    <tr><td><code>code</code></td><td>text, primary key</td><td>ISO 3-letter code (<code>cca3</code>), e.g. <code>JPN</code></td></tr>
+    <tr><td><code>code2</code></td><td>text, unique</td><td>ISO 2-letter code (<code>cca2</code>)</td></tr>
+    <tr><td><code>name</code>, <code>official_name</code></td><td>text</td><td>Indexed for search</td></tr>
+    <tr><td><code>alt_spellings</code></td><td>text (JSON list)</td><td>"USA", "UK", "Ivory Coast", …</td></tr>
+    <tr><td><code>flag_emoji</code>, <code>flag_url</code></td><td>text</td><td></td></tr>
+    <tr><td><code>region</code>, <code>subregion</code></td><td>text, indexed</td><td>Continent and region, used by the continent browser</td></tr>
+    <tr><td><code>capital</code></td><td>text, nullable</td><td>First capital</td></tr>
+    <tr><td><code>capital_lat</code>, <code>capital_lng</code></td><td>real, nullable</td><td>Used for weather</td></tr>
+    <tr><td><code>population</code></td><td>integer</td><td></td></tr>
+    <tr><td><code>area_km2</code></td><td>real</td><td></td></tr>
+    <tr><td><code>languages</code></td><td>text (JSON)</td><td><code>{ "jpn": "Japanese" }</code></td></tr>
+    <tr><td><code>currencies</code></td><td>text (JSON)</td><td><code>{ "JPY": { "name": "Japanese yen", "symbol": "¥" } }</code></td></tr>
+    <tr><td><code>borders</code></td><td>text (JSON list)</td><td>Neighbouring country codes</td></tr>
+    <tr><td><code>updated_at</code></td><td>datetime</td><td>When this row was last synced</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h4><code>wikipedia_summaries</code></h4>
+<div class="table-wrap">
+<table>
+  <thead><tr><th>Column</th><th>Type</th><th>Notes</th></tr></thead>
+  <tbody>
+    <tr><td><code>country_code</code></td><td>text, primary key, foreign key → <code>countries.code</code></td><td>One summary per country</td></tr>
+    <tr><td><code>title</code></td><td>text</td><td>The Wikipedia title actually used</td></tr>
+    <tr><td><code>extract</code></td><td>text</td><td>Summary paragraph</td></tr>
+    <tr><td><code>thumbnail_url</code>, <code>page_url</code></td><td>text, nullable</td><td></td></tr>
+    <tr><td><code>fetched_at</code></td><td>datetime</td><td></td></tr>
+  </tbody>
+</table>
+</div>
+
+<h4><code>world_bank_values</code></h4>
+<p>One row per country, indicator and year. The primary key is the three of them together.</p>
+<div class="table-wrap">
+<table>
+  <thead><tr><th>Column</th><th>Type</th><th>Notes</th></tr></thead>
+  <tbody>
+    <tr><td><code>country_code</code></td><td>text, foreign key → <code>countries.code</code></td><td></td></tr>
+    <tr><td><code>indicator</code></td><td>text</td><td>e.g. <code>NY.GDP.MKTP.CD</code></td></tr>
+    <tr><td><code>year</code></td><td>integer</td><td></td></tr>
+    <tr><td><code>value</code></td><td>real, nullable</td><td>The World Bank often has empty years; we keep them as empty so we know they were checked</td></tr>
+    <tr><td><code>fetched_at</code></td><td>datetime</td><td></td></tr>
+  </tbody>
+</table>
+</div>
+<p>Getting "the latest value" for a card means the newest year whose <code>value</code> isn't empty. That year is shown next to the figure.</p>
+
+<h4><code>sync_runs</code></h4>
+<div class="table-wrap">
+<table>
+  <thead><tr><th>Column</th><th>Type</th><th>Notes</th></tr></thead>
+  <tbody>
+    <tr><td><code>id</code></td><td>integer, primary key, auto-increment</td><td></td></tr>
+    <tr><td><code>source</code></td><td>text</td><td><code>restcountries</code>, <code>worldbank</code> or <code>wikipedia</code></td></tr>
+    <tr><td><code>started_at</code>, <code>finished_at</code></td><td>datetime</td><td></td></tr>
+    <tr><td><code>status</code></td><td>text</td><td><code>running</code>, <code>success</code> or <code>failed</code></td></tr>
+    <tr><td><code>rows_updated</code></td><td>int</td><td></td></tr>
+    <tr><td><code>error</code></td><td>text, nullable</td><td>Error message if it failed</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h4>Workflow</h4>
+<ul>
+  <li>Nothing to install: <code>npx prisma migrate dev</code> creates the <code>.db</code> file and the tables while developing; <code>prisma migrate deploy</code> applies changes in production</li>
+  <li><code>DATABASE_FILE</code> and the API key go in <code>server/.env</code> (never committed); the <code>.db</code> file is git-ignored too</li>
+  <li><code>npm run db:sync</code> fills the tables (takes a minute or two, mostly Wikipedia)</li>
+  <li><code>npx prisma studio</code> opens a browser view of the data for checking</li>
+  <li>Tests use a separate <code>test.db</code> file that is reset before each run</li>
+  <li>Backup is just copying the <code>.db</code> file, and since everything in it can be fetched again with <code>db:sync</code>, losing it is not a disaster</li>
+</ul>
+
+<h2>8. Known data quirks to handle</h2>
+<ul>
+  <li><strong>Wikipedia titles</strong> don't always match the country's common name ("Georgia" is ambiguous, "Congo" has two countries). Keep a small override map, e.g. <code>{ GEO: "Georgia_(country)", COD: "Democratic_Republic_of_the_Congo" }</code>. Also send a descriptive <code>User-Agent</code> header, which Wikipedia asks API clients to do.</li>
+  <li><strong>World Bank</strong> returns an array <code>[metadata, data]</code>, and the data part can be <code>null</code> for small territories. Show "No data" rather than failing.</li>
+  <li><strong>Several capitals or none:</strong> some countries list several capitals (South Africa) and some territories have none. Use the first one, or hide the weather section if there are no coordinates.</li>
+  <li><strong>Several currencies:</strong> show all of them, or the first one in v1.</li>
+  <li><strong>Search matching:</strong> match on common name, official name and alternative spellings (REST Countries <code>altSpellings</code>), so "USA", "UK" and "Côte d'Ivoire / Ivory Coast" all work. Ignore accents when comparing.</li>
+  <li><strong>Weather codes</strong> from Open-Meteo are numbers (WMO codes). Map them to a label and icon on the frontend.</li>
+</ul>
+
+<h2>9. Frontend pages and components</h2>
+
+<h3>Search page (<code>/</code>)</h3>
+<ul>
+  <li>Loads the country list once, filters it in the browser as the user types (no server round-trip per keystroke)</li>
+  <li>Dropdown with flag + name, keyboard navigation (up/down/Enter)</li>
+  <li>Choosing a country goes to <code>/country/JPN</code></li>
+</ul>
+
+<h3>Continent page (<code>/continent/:region</code>)</h3>
+<ul>
+  <li>Reached from the continent tiles on the search page, or the continent chip on a country page</li>
+  <li>Coloured header in the continent's colour, with buttons to switch to any other continent</li>
+  <li>Region filter chips with counts (e.g. Eastern Asia 8); the chosen chip is kept in the address (<code>?subregion=…</code>) so the view can be shared</li>
+  <li>Sort by name, population or area</li>
+  <li>Grid of country cards (code, name, capital, region), each linking to the profile</li>
+</ul>
+
+<h3>Colours</h3>
+<p>Each continent has its own colour, used on its tile, its page header, country code badges and the country page header: Africa orange, Americas pink, Asia green, Europe blue, Oceania purple, Antarctic cyan. The rest of the app uses a deep navy and violet, with each profile card in its own tint. Keep these in one shared colours file.</p>
+
+<h3>Country page (<code>/country/:code</code>)</h3>
+<ul>
+  <li>Header: flag, name, official name, region</li>
+  <li>Grid of cards: Overview, About, Economy &amp; Society, Weather, Currency</li>
+  <li>Every card has a <code>SourceBadge</code> ("Source: World Bank · data from 2025") linking to the original</li>
+  <li>A card that failed shows <code>SectionError</code> with a short message, without breaking the page</li>
+  <li>Skeleton placeholders while loading</li>
+  <li>Format numbers for people: <code>Intl.NumberFormat</code> with compact notation ("4.2 trillion")</li>
+  <li>The search bar stays in the header so users can jump to another country</li>
+</ul>
+
+<h2>10. Error handling</h2>
+<ul>
+  <li><strong>Unknown country code:</strong> <code>404</code>, and the page shows "Country not found" with a link back to search</li>
+  <li><strong>One source down:</strong> <code>200</code> with that section marked <code>error</code>; the other sections render</li>
+  <li><strong>Timeouts:</strong> <code>AbortSignal.timeout(5000)</code> on every outside request</li>
+  <li><strong>Rate limiting our own API:</strong> <code>express-rate-limit</code> on <code>/api</code> so nobody can use the server to flood the sources</li>
+  <li><strong>Logging:</strong> log each failed call to an outside source with its name and how long it took</li>
+</ul>
+
+<h2>11. Build phases</h2>
+
+<div class="phase">
+  <h3>Phase 1: Project setup <span class="tag">~0.5 day</span></h3>
+  <ul>
+    <li>Create <code>server/</code> (Express) and <code>client/</code> (Vite React template)</li>
+    <li>Root <code>package.json</code> with <code>concurrently</code> so <code>npm run dev</code> starts both</li>
+    <li>Vite proxy for <code>/api</code>; <code>GET /api/health</code> returns <code>ok</code> and checks the database connection</li>
+    <li>Prisma installed with SQLite, first migration with the four tables</li>
+    <li>Set up git and a <code>.gitignore</code></li>
+  </ul>
+</div>
+
+<div class="phase">
+  <h3>Phase 2: Search working from start to finish <span class="tag">~1 day</span></h3>
+  <ul>
+    <li><code>restCountries.js</code> service, <code>repositories/countries.js</code> and <code>memoryCache.js</code></li>
+    <li><code>scripts/syncData.js</code> + <code>npm run db:sync</code> (countries first; add World Bank and Wikipedia in Phase 3)</li>
+    <li><code>GET /api/countries</code> and <code>GET /api/countries/:code</code> (overview only)</li>
+    <li>SearchBar with autocomplete; CountryPage showing the Overview card</li>
+    <li><code>GET /api/continents</code>, region filters on <code>GET /api/countries</code>, continent tiles and ContinentPage</li>
+  </ul>
+</div>
+
+<div class="phase">
+  <h3>Phase 3: Add the other sources <span class="tag">~1.5 days</span></h3>
+  <ul>
+    <li>Add <code>wikipedia.js</code>, <code>worldBank.js</code>, <code>weather.js</code>, <code>currency.js</code> one at a time</li>
+    <li>Add World Bank and Wikipedia to <code>db:sync</code>, with their repositories</li>
+    <li>The aggregator with <code>Promise.allSettled</code> and the section wrapper</li>
+    <li>One card component per source, plus SourceBadge and SectionError</li>
+  </ul>
+</div>
+
+<div class="phase">
+  <h3>Phase 4: Polish <span class="tag">~1 day</span></h3>
+  <ul>
+    <li>Loading skeletons, number formatting, responsive layout for mobile</li>
+    <li>Wikipedia title overrides, edge cases from section 8</li>
+    <li>Rate limiting, timeouts, logging</li>
+  </ul>
+</div>
+
+<div class="phase">
+  <h3>Phase 5: Tests and deployment <span class="tag">~1 day</span></h3>
+  <ul>
+    <li>Unit tests for each service's normaliser, using saved sample responses</li>
+    <li>Route tests with Supertest (including "one source failed")</li>
+    <li>A few component tests (search filtering, error card)</li>
+    <li>Deploy: build the client and serve <code>client/dist</code> from Express, then host it on Fly.io, Railway or Render with a persistent disk (volume) mounted for the <code>.db</code> file, since without one the file is wiped on every deploy. Run <code>prisma migrate deploy</code> on release; the first start fills the database automatically.</li>
+  </ul>
+</div>
+
+<h2>12. Future ideas</h2>
+<ul>
+  <li>Compare two countries side by side</li>
+  <li>Interactive map (Leaflet) showing the country and its neighbours, with clickable borders</li>
+  <li>Charts of population and GDP over time (World Bank date ranges)</li>
+  <li>News headlines (needs a keyed API such as GNews or NewsAPI, which is where the backend pays off)</li>
+  <li>Travel advisories, time zones and local time, public holidays (Nager.Date API)</li>
+  <li>Favourites and recent searches (localStorage first, accounts later)</li>
+  <li>Language toggle using other Wikipedia language editions</li>
+</ul>
+
+<h2>13. Open questions to decide</h2>
+<ul>
+  <li>Plain JavaScript or TypeScript? (TypeScript helps a lot with the shared response shape)</li>
+  <li>Tailwind or plain CSS?</li>
+  <li>TanStack Query, or plain hooks to keep dependencies small?</li>
+  <li>Where to deploy, and does it need a custom domain?</li></ul>
+
+</main>
+</body>
+</html>

@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Countries in Asia</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
+<style>
+body{margin:0;background:#F6F4FE}
+a{color:#4F35E0}a:hover{color:#3A24B8}
+</style>
+</helmet>
+<div style="width: 100%; min-height: 1300px; background: #F6F4FE; font-family: Inter, system-ui, sans-serif; color: #1B1640">
+
+  <header style="background: #1B1640">
+    <div style="max-width: 1200px; margin: 0 auto; box-sizing: border-box; padding: 14px 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px">
+      <a href="Main.dc.html" style="display: flex; align-items: center; gap: 10px; text-decoration: none; color: #FFFFFF">
+        <span style="width: 34px; height: 34px; border-radius: 10px; background: #4F35E0; display: flex; align-items: center; justify-content: center">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M3 12h18"></path><path d="M12 3a14 14 0 0 1 0 18"></path><path d="M12 3a14 14 0 0 0 0 18"></path></svg>
+        </span>
+        <span style="font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 19px">Nationprofile</span>
+      </a>
+      <div style="flex: 1 1 280px; max-width: 420px; display: flex; align-items: center; gap: 10px; background: #2C2660; border: 1px solid #3F3880; border-radius: 10px; padding: 0 14px; height: 44px; box-sizing: border-box">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#D9D4FF" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
+        <label for="c-header-search" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Search any country</label>
+        <input id="c-header-search" type="search" placeholder="Search any country" style="flex: 1; border: 0; outline: none; background: transparent; font: inherit; font-size: 15px; color: #FFFFFF; min-width: 0">
+      </div>
+    </div>
+  </header>
+
+  <section style="background: #0B7F69; color: #FFFFFF">
+    <div style="max-width: 1200px; margin: 0 auto; box-sizing: border-box; padding: 24px 24px 32px; display: flex; flex-direction: column; gap: 18px">
+      <nav aria-label="Breadcrumb" style="display: flex; align-items: center; gap: 8px; font-size: 14px">
+        <a href="Main.dc.html" style="color: #FFFFFF; text-decoration: none; opacity: 0.9">Home</a>
+        <span aria-hidden="true">/</span>
+        <span style="font-weight: 600">Asia</span>
+      </nav>
+      <div>
+        <h1 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 56px; line-height: 1; letter-spacing: -0.02em">Asia</h1>
+        <p style="margin: 10px 0 0; font-size: 17px; color: #D8F3EC">50 countries and territories in 5 regions</p>
+      </div>
+      <nav aria-label="Continents" style="display: flex; flex-wrap: wrap; gap: 8px">
+        <a href="Continent.dc.html" style="font-size: 14px; font-weight: 600; text-decoration: none; padding: 10px 16px; border-radius: 999px; background: #C2570C; color: #FFFFFF">Africa</a>
+        <a href="Continent.dc.html" style="font-size: 14px; font-weight: 600; text-decoration: none; padding: 10px 16px; border-radius: 999px; background: #C42A55; color: #FFFFFF">Americas</a>
+        <a href="Continent.dc.html" aria-current="page" style="font-size: 14px; font-weight: 700; text-decoration: none; padding: 10px 16px; border-radius: 999px; background: #FFFFFF; color: #0B6B59">Asia</a>
+        <a href="Continent.dc.html" style="font-size: 14px; font-weight: 600; text-decoration: none; padding: 10px 16px; border-radius: 999px; background: #2563D9; color: #FFFFFF">Europe</a>
+        <a href="Continent.dc.html" style="font-size: 14px; font-weight: 600; text-decoration: none; padding: 10px 16px; border-radius: 999px; background: #7346E0; color: #FFFFFF">Oceania</a>
+        <a href="Continent.dc.html" style="font-size: 14px; font-weight: 600; text-decoration: none; padding: 10px 16px; border-radius: 999px; background: #0E7FA6; color: #FFFFFF">Antarctic</a>
+      </nav>
+    </div>
+  </section>
+
+  <main style="max-width: 1200px; margin: 0 auto; box-sizing: border-box; padding: 28px 24px 56px; display: flex; flex-direction: column; gap: 20px">
+
+    <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px">
+      <div role="group" aria-label="Filter by region" style="display: flex; flex-wrap: wrap; gap: 8px">
+        <sc-for list="{{chips}}" as="chip" hint-placeholder-count="6">
+          <button type="button" onClick="{{chip.pick}}" aria-pressed="{{chip.pressed}}" style="{{chip.style}}">{{chip.label}} <span style="opacity: 0.8; font-weight: 500">{{chip.count}}</span></button>
+        </sc-for>
+      </div>
+      <div style="display: flex; align-items: center; gap: 10px">
+        <label for="sort" style="font-size: 14px; color: #5E587F">Sort</label>
+        <select id="sort" style="font: inherit; font-size: 14px; height: 44px; padding: 0 12px; border-radius: 10px; border: 1px solid #DCD7F2; background: #FFFFFF; color: #1B1640">
+          <option>Name A–Z</option>
+          <option>Population, largest first</option>
+          <option>Area, largest first</option>
+        </select>
+      </div>
+    </div>
+
+    <p style="margin: 0; font-size: 14px; color: #5E587F">{{summary}}</p>
+
+    <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px">
+      <sc-for list="{{countries}}" as="c" hint-placeholder-count="12">
+        <a href="Country.dc.html" style="background: #FFFFFF; border-radius: 16px; padding: 16px 18px; display: flex; align-items: center; gap: 14px; text-decoration: none; color: #1B1640; box-shadow: 0 1px 0 #E6E2F7; min-height: 76px; box-sizing: border-box">
+          <span style="{{c.badgeStyle}}">{{c.code}}</span>
+          <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+            <span style="font-size: 16px; font-weight: 600">{{c.name}}</span>
+            <span style="font-size: 13px; color: #5E587F">{{c.capital}} · {{c.sub}}</span>
+          </span>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#9A93C2" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path><path d="m13 6 6 6-6 6"></path></svg>
+        </a>
+      </sc-for>
+    </div>
+
+    <p style="margin: 8px 0 0; font-size: 12px; color: #5E587F">This mockup shows 24 of Asia's 50 entries. Source: REST Countries (region and subregion fields).</p>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1300}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { sub: 'All' };
+  }
+  renderVals() {
+    var subs = [
+      { key: 'All', label: 'All regions', count: 50, color: '#1B1640', tint: '#E6E2F7', text: '#1B1640' },
+      { key: 'Eastern Asia', label: 'Eastern Asia', count: 8, color: '#C42A55', tint: '#FFE3EA', text: '#A3224A' },
+      { key: 'South-Eastern Asia', label: 'South-Eastern Asia', count: 11, color: '#C2570C', tint: '#FFEBDB', text: '#9A4A06' },
+      { key: 'Southern Asia', label: 'Southern Asia', count: 9, color: '#7346E0', tint: '#EDE6FF', text: '#5B34C7' },
+      { key: 'Central Asia', label: 'Central Asia', count: 5, color: '#2563D9', tint: '#E0EBFF', text: '#1D4FB0' },
+      { key: 'Western Asia', label: 'Western Asia', count: 17, color: '#0B7F69', tint: '#DDF5EE', text: '#0B6B59' }
+    ];
+    var byKey = {};
+    subs.forEach(function (s) { byKey[s.key] = s; });
+    var self = this;
+    var base = 'font: inherit; font-size: 14px; font-weight: 600; height: 44px; padding: 0 16px; border-radius: 999px; cursor: pointer; ';
+    var chips = subs.map(function (s) {
+      var on = self.state.sub === s.key;
+      return {
+        label: s.label,
+        count: s.count,
+        pressed: on ? 'true' : 'false',
+        style: base + (on
+          ? 'background: ' + s.color + '; color: #FFFFFF; border: 2px solid ' + s.color + ';'
+          : 'background: ' + s.tint + '; color: ' + s.text + '; border: 2px solid ' + s.tint + ';'),
+        pick: function () { self.setState({ sub: s.key }); }
+      };
+    });
+    var all = [
+      ['CHN', 'China', 'Beijing', 'Eastern Asia'],
+      ['IND', 'India', 'New Delhi', 'Southern Asia'],
+      ['IDN', 'Indonesia', 'Jakarta', 'South-Eastern Asia'],
+      ['IRN', 'Iran', 'Tehran', 'Southern Asia'],
+      ['JPN', 'Japan', 'Tokyo', 'Eastern Asia'],
+      ['JOR', 'Jordan', 'Amman', 'Western Asia'],
+      ['KAZ', 'Kazakhstan', 'Astana', 'Central Asia'],
+      ['MYS', 'Malaysia', 'Kuala Lumpur', 'South-Eastern Asia'],
+      ['MNG', 'Mongolia', 'Ulaanbaatar', 'Eastern Asia'],
+      ['NPL', 'Nepal', 'Kathmandu', 'Southern Asia'],
+      ['PRK', 'North Korea', 'Pyongyang', 'Eastern Asia'],
+      ['PAK', 'Pakistan', 'Islamabad', 'Southern Asia'],
+      ['PHL', 'Philippines', 'Manila', 'South-Eastern Asia'],
+      ['SAU', 'Saudi Arabia', 'Riyadh', 'Western Asia'],
+      ['SGP', 'Singapore', 'Singapore', 'South-Eastern Asia'],
+      ['KOR', 'South Korea', 'Seoul', 'Eastern Asia'],
+      ['LKA', 'Sri Lanka', 'Sri Jayawardenepura Kotte', 'Southern Asia'],
+      ['TWN', 'Taiwan', 'Taipei', 'Eastern Asia'],
+      ['THA', 'Thailand', 'Bangkok', 'South-Eastern Asia'],
+      ['TUR', 'Turkey', 'Ankara', 'Western Asia'],
+      ['ARE', 'United Arab Emirates', 'Abu Dhabi', 'Western Asia'],
+      ['UZB', 'Uzbekistan', 'Tashkent', 'Central Asia'],
+      ['VNM', 'Vietnam', 'Hanoi', 'South-Eastern Asia'],
+      ['BGD', 'Bangladesh', 'Dhaka', 'Southern Asia']
+    ].sort(function (a, b) { return a[1].localeCompare(b[1]); });
+    var sub = this.state.sub;
+    var countries = all
+      .filter(function (r) { return sub === 'All' || r[3] === sub; })
+      .map(function (r) {
+        var s = byKey[r[3]];
+        return {
+          code: r[0], name: r[1], capital: r[2], sub: r[3],
+          badgeStyle: 'flex: none; font-family: ui-monospace, Consolas, monospace; font-size: 12px; font-weight: 700; color: #FFFFFF; background: ' + s.color + '; border-radius: 8px; padding: 6px 8px;'
+        };
+      });
+    var summary = sub === 'All'
+      ? 'Showing all regions of Asia'
+      : 'Showing ' + byKey[sub].count + ' countries in ' + sub;
+    return { chips: chips, countries: countries, summary: summary };
+  }
+}
+</script>
+</body>
+</html>
